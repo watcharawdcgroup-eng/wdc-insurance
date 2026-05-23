@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Insurance Portfolio | WDC Group</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Sarabun',sans-serif;background:#f0f4f4;color:#1a1a1a}
+:root{--green:#1a3a3a;--gold:#B7955E;--gold-light:#d4af7a;--white:#fff;--border:#dde5e5;--text2:#555;--text3:#888}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.hdr{flex-shrink:0;background:var(--green);color:#fff;padding:9px 18px;display:flex;align-items:center;justify-content:space-between;z-index:10}
+.hdr-left{display:flex;align-items:center;gap:10px}
+.hdr-logo{width:32px;height:32px;background:var(--gold);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--green)}
+.hdr-title{font-size:14px;font-weight:600}
+.hdr-sub{font-size:10px;color:var(--gold-light);margin-top:1px}
+.btn{padding:6px 14px;border:none;border-radius:7px;font-size:12px;cursor:pointer;font-weight:500;font-family:'Sarabun',sans-serif;white-space:nowrap}
+.btn-gold{background:var(--gold);color:#fff}
+.btn-teal{background:#2d6a6a;color:#fff}
+.btn:hover{opacity:.85}
+.tabs{flex-shrink:0;display:flex;background:var(--white);border-bottom:2px solid var(--gold);padding:0 18px;overflow-x:auto}
+.tab{padding:9px 16px;cursor:pointer;font-size:13px;font-weight:500;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .15s;color:var(--text2);white-space:nowrap;font-family:'Sarabun',sans-serif}
+.tab.active{border-bottom:3px solid var(--green);color:var(--green)}
+.tab:hover{background:#f5fafa}
+.panel{display:none;flex:1;min-height:0;overflow-y:auto;padding:12px 18px 18px}
+#panel-list{flex-direction:column}
+#panel-list.active{display:flex}
+.kpi-grid{flex-shrink:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px;margin-bottom:10px}
+.kpi{background:var(--white);border-radius:9px;padding:10px 13px;border:1px solid var(--border)}
+.kpi-val{font-size:18px;font-weight:600;color:var(--green)}
+.kpi-lbl{font-size:11px;color:var(--text3);margin-top:2px}
+.kpi.warn .kpi-val{color:#c0392b}
+.kpi.gold .kpi-val{color:var(--gold);font-size:15px}
+.filters{flex-shrink:0;background:var(--white);border-radius:9px;padding:9px 12px;display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px;border:1px solid var(--border)}
+.filters input,.filters select{flex:1;min-width:120px;font-size:12px;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:#fafcfc;color:#1a1a1a;font-family:'Sarabun',sans-serif;outline:none}
+.filters input:focus,.filters select:focus{border-color:var(--green)}
+.tbl-wrap{flex:1;min-height:0;background:var(--white);border-radius:9px;border:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.tbl-scroll{flex:1;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead{position:sticky;top:0;z-index:2}
+thead tr{background:var(--green);color:#fff}
+th{padding:9px 11px;text-align:left;font-weight:500;white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{background:rgba(255,255,255,.12)}
+td{padding:7px 11px;border-bottom:1px solid #f0f4f4;white-space:nowrap}
+tr.row:hover{background:#f5fbfb;cursor:pointer}
+tr.active-row td{border-left:3px solid #27ae60}
+tr.lapsed-row{background:#fff8f8}
+tr.lapsed-row td{border-left:3px solid #e74c3c}
+tr.pending-row{background:#fffef5}
+tr.pending-row td{border-left:3px solid #f39c12}
+tr.other-row{background:#f9f9f9}
+tr.other-row td{border-left:3px solid #bbb}
+.badge{display:inline-block;padding:2px 7px;border-radius:12px;font-size:10px;font-weight:500}
+.b-active{background:#d4edda;color:#155724}
+.b-lapsed{background:#f8d7da;color:#721c24}
+.b-pending{background:#fff3cd;color:#856404}
+.b-other{background:#e2e3e5;color:#383d41}
+.b-due{background:#fff3e0;color:#e65100;margin-left:4px;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.pager{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:8px 13px;justify-content:flex-end;background:var(--white);border-top:1px solid var(--border)}
+.pager button{padding:4px 11px;font-size:12px;border-radius:6px;border:1px solid var(--border);background:#fafcfc;cursor:pointer;font-family:'Sarabun',sans-serif}
+.pager button:hover:not(:disabled){background:#e8f5f5}
+.pager button:disabled{opacity:.4;cursor:default}
+.pager span{font-size:12px;color:var(--text3)}
+.chart-section{background:var(--white);border-radius:9px;padding:13px;margin-bottom:11px;border:1px solid var(--border)}
+.chart-title{font-size:13px;font-weight:600;margin-bottom:9px;color:var(--green)}
+.legend{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:7px;font-size:11px;color:var(--text2)}
+.legend-item{display:flex;align-items:center;gap:4px}
+.legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.sort-icon{font-size:10px;margin-left:3px;opacity:.7}
+.empty-state{text-align:center;padding:36px 20px;color:var(--text3);font-size:13px}
+.empty-state div{font-size:34px;margin-bottom:8px}
+.drawer-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:999}
+.drawer-overlay.open{display:block}
+.drawer{position:fixed;top:0;right:-460px;width:min(460px,95vw);height:100vh;background:var(--white);box-shadow:-6px 0 24px rgba(0,0,0,.15);z-index:1000;overflow-y:auto;transition:right .3s;display:flex;flex-direction:column}
+.drawer.open{right:0}
+.drawer-hdr{flex-shrink:0;background:var(--green);color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:flex-start;position:sticky;top:0}
+.drawer-hdr-name{font-size:14px;font-weight:600}
+.drawer-hdr-sub{font-size:11px;color:var(--gold-light);margin-top:2px}
+.drawer-close{background:none;border:none;color:#fff;font-size:20px;cursor:pointer;padding:2px 5px;border-radius:4px}
+.drawer-close:hover{background:rgba(255,255,255,.15)}
+.drawer-body{flex:1;padding:14px;overflow-y:auto}
+.d-section{margin-bottom:14px}
+.d-title{font-size:10px;font-weight:600;color:var(--text3);margin-bottom:7px;text-transform:uppercase;letter-spacing:.8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.d-kpi-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:4px}
+.d-kpi{background:#f5fbfb;border-radius:8px;padding:8px 10px;border:1px solid #ddeeed}
+.d-kpi-val{font-size:15px;font-weight:600;color:var(--green)}
+.d-kpi-lbl{font-size:11px;color:var(--text3);margin-top:2px}
+.policy-item{background:#f9fafb;border-radius:8px;padding:8px 10px;margin-bottom:6px;border:1px solid var(--border);border-left:3px solid var(--gold)}
+.policy-item-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.gap-box{background:#fffbf2;border:1px solid #ffe082;border-radius:8px;padding:9px 11px;margin-bottom:7px}
+.gap-item{font-size:12px;color:#8a5a00;margin-bottom:5px;display:flex;align-items:flex-start;gap:6px;line-height:1.4}
+.good-box{background:#f0faf4;border:1px solid #a5d6a7;border-radius:8px;padding:9px 11px;font-size:12px;color:#2e7d32}
+canvas{max-width:100%!important}
+</style>
+</head>
+<body>
+
+<!-- PASSWORD -->
+<div id="lock-screen" style="position:fixed;inset:0;background:#0f2727;display:flex;align-items:center;justify-content:center;z-index:99999;font-family:'Sarabun',sans-serif">
+  <div style="background:#fff;border-radius:16px;padding:40px 36px;width:340px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)">
+    <div style="width:56px;height:56px;background:#1a3a3a;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px">&#128274;</div>
+    <div style="font-size:20px;font-weight:600;color:#1a3a3a;margin-bottom:4px">WDC Group</div>
+    <div style="font-size:13px;color:#888;margin-bottom:24px">Insurance Portfolio &middot; ระบบสำหรับเจ้าหน้าที่</div>
+    <input id="pwd-input" type="password" placeholder="กรอก Password" autocomplete="off"
+      style="width:100%;padding:12px 14px;border:1.5px solid #dde5e5;border-radius:9px;font-size:15px;font-family:'Sarabun',sans-serif;outline:none;margin-bottom:10px;text-align:center;letter-spacing:2px"
+      onkeydown="if(event.key==='Enter')checkPwd()">
+    <div id="pwd-err" style="color:#e74c3c;font-size:12px;min-height:18px;margin-bottom:8px"></div>
+    <button onclick="checkPwd()" style="width:100%;padding:12px;background:#1a3a3a;color:#fff;border:none;border-radius:9px;font-size:15px;font-weight:500;cursor:pointer;font-family:'Sarabun',sans-serif">เข้าสู่ระบบ</button>
+    <div style="font-size:11px;color:#bbb;margin-top:16px">Our Touch for The Better Life</div>
+  </div>
+</div>
+<script>
+(function(){if(sessionStorage.getItem('wdc_ok')==='1')document.getElementById('lock-screen').style.display='none';})();
+function checkPwd(){
+  var v=document.getElementById('pwd-input').value;
+  if(v==='GolfPond'){sessionStorage.setItem('wdc_ok','1');document.getElementById('lock-screen').style.display='none';}
+  else{var e=document.getElementById('pwd-err');e.textContent='Password ไม่ถูกต้อง';document.getElementById('pwd-input').value='';document.getElementById('pwd-input').focus();setTimeout(function(){e.textContent=''},3000);}
+}
+</script>
+
+<div class="app">
+<div class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-logo">W</div>
+    <div>
+      <div class="hdr-title">&#128203; Insurance Portfolio &nbsp;|&nbsp; WDC Group</div>
+      <div class="hdr-sub">Our Touch for The Better Life</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-teal" onclick="openImportModal()">&#128194; อัปเดตข้อมูล</button>
+    <button class="btn btn-gold" onclick="exportCSV()">&#11015; Export CSV</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('list',this)">&#128203; รายการกรมธรรม์</div>
+  <div class="tab" onclick="switchTab('analytics',this)">&#128202; Analytics</div>
+  <div class="tab" onclick="switchTab('due',this)">&#9200; กำหนดชำระเร็วๆ นี้</div>
+  <div class="tab" id="tab-bday" onclick="switchTab('bday',this)">&#127874; วันเกิด</div>
+</div>
+
+<!-- LIST -->
+<div id="panel-list" class="panel active">
+  <div class="kpi-grid" id="kpi-area"></div>
+  <div class="filters">
+    <input id="srch" type="text" placeholder="&#128269; ค้นหาชื่อ..." oninput="applyFilter()">
+    <select id="fCat" onchange="catChanged()"><option value="">ประเภทประกัน (ทั้งหมด)</option></select>
+    <select id="fPlan" onchange="applyFilter()"><option value="">แบบประกัน (ทั้งหมด)</option></select>
+    <select id="fStat" onchange="applyFilter()"><option value="">สถานะ (ทั้งหมด)</option></select>
+    <select id="fFreq" onchange="applyFilter()"><option value="">งวดชำระ (ทั้งหมด)</option></select>
+    <button onclick="resetFilter()" style="padding:6px 12px;background:#f0f4f4;border:1px solid #dde5e5;border-radius:6px;cursor:pointer;font-family:'Sarabun',sans-serif;font-size:12px;color:#555">&#8635; รีเซ็ต</button>
+  </div>
+  <div class="tbl-wrap">
+    <div class="tbl-scroll"><table>
+      <thead><tr>
+        <th onclick="sortBy('id')"># <span class="sort-icon" id="s-id"></span></th>
+        <th onclick="sortBy('name')">ชื่อผู้เอาประกัน <span class="sort-icon" id="s-name"></span></th>
+        <th onclick="sortBy('plan')">แบบประกัน <span class="sort-icon" id="s-plan"></span></th>
+        <th onclick="sortBy('cat')">ประเภท <span class="sort-icon" id="s-cat"></span></th>
+        <th onclick="sortBy('sum')">ทุนประกัน <span class="sort-icon" id="s-sum"></span></th>
+        <th onclick="sortBy('curr')">เบี้ยงวดนี้ <span class="sort-icon" id="s-curr"></span></th>
+        <th onclick="sortBy('status')">สถานะ <span class="sort-icon" id="s-status"></span></th>
+        <th onclick="sortBy('due')">ถึงกำหนด <span class="sort-icon" id="s-due"></span></th>
+        <th onclick="sortBy('dob')">วันเกิด <span class="sort-icon" id="s-dob"></span></th>
+      </tr></thead>
+      <tbody id="tbl-body"></tbody>
+    </table></div>
+    <div class="pager" id="pager"></div>
+  </div>
+</div>
+
+<!-- ANALYTICS -->
+<div id="panel-analytics" class="panel" style="display:none;flex-direction:column;overflow-y:auto;overflow-x:hidden;gap:10px">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%">
+    <div class="chart-section" style="display:flex;flex-direction:column;margin-bottom:0">
+      <div class="chart-title">สัดส่วนประเภทประกัน (จำนวน)</div>
+      <div id="leg-cat" class="legend"></div>
+      <div style="position:relative;height:220px;width:100%"><canvas id="chartCat"></canvas></div>
+    </div>
+    <div class="chart-section" style="display:flex;flex-direction:column;margin-bottom:0">
+      <div class="chart-title">สัดส่วนตามเบี้ยรวม (บาท)</div>
+      <div id="leg-prem" class="legend"></div>
+      <div style="position:relative;height:220px;width:100%"><canvas id="chartPrem"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-section" style="margin-bottom:0">
+    <div class="chart-title">สถานะกรมธรรม์</div>
+    <div id="leg-stat" class="legend"></div>
+    <div style="position:relative;height:160px;width:100%"><canvas id="chartStat"></canvas></div>
+  </div>
+  <div class="chart-section" style="margin-bottom:0">
+    <div class="chart-title">Top 10 แบบประกัน (เบี้ยรวม)</div>
+    <div style="position:relative;height:280px;width:100%"><canvas id="chartTop"></canvas></div>
+  </div>
+</div>
+
+<!-- DUE -->
+<div id="panel-due" class="panel" style="display:none;flex-direction:column">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-shrink:0;padding-bottom:8px;border-bottom:2px solid var(--gold)">
+    <div style="font-size:14px;font-weight:600;color:var(--green)">&#9200; กรมธรรม์ที่ถึงกำหนดชำระใน 90 วัน</div>
+    <div id="due-count" style="font-size:12px;color:var(--text3)"></div>
+  </div>
+  <div id="due-list" style="flex:1;overflow-y:auto"></div>
+</div>
+
+<!-- BIRTHDAY -->
+<div id="panel-bday" class="panel" style="display:none;flex-direction:column;overflow-y:auto;gap:10px">
+  <div style="flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div class="chart-section" style="margin-bottom:0">
+      <div class="chart-title">&#127874; วันเกิดเดือนนี้</div>
+      <div id="bday-this-count" style="font-size:11px;color:var(--text3);margin-bottom:8px"></div>
+      <div id="bday-this-list"></div>
+    </div>
+    <div class="chart-section" style="margin-bottom:0">
+      <div class="chart-title">&#127873; วันเกิดเดือนหน้า</div>
+      <div id="bday-next-count" style="font-size:11px;color:var(--text3);margin-bottom:8px"></div>
+      <div id="bday-next-list"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div id="import-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fff;border-radius:14px;width:100%;max-width:640px;box-shadow:0 20px 60px rgba(0,0,0,.3);font-family:'Sarabun',sans-serif;overflow:hidden">
+    <div style="background:#1a3a3a;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-size:15px;font-weight:600">&#128194; อัปเดตข้อมูลกรมธรรม์</div>
+      <div style="font-size:11px;color:#d4af7a;margin-top:2px">Paste ข้อมูลจาก Excel หรือ CSV แล้วกด "โหลดข้อมูล"</div></div>
+      <button onclick="closeImportModal()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer">&#10005;</button>
+    </div>
+    <div style="background:#f5fbfb;border-bottom:1px solid #dde5e5;padding:10px 16px;font-size:11px;color:#2d6a6a">
+      <b>รูปแบบคอลัมน์ (Tab หรือ Comma):</b><br>
+      <span style="font-family:monospace;font-size:10px">ลำดับ | หมายเลขกรมธรรม์ | แบบประกัน | ชื่อ | ทุนประกัน | เบี้ยงวดที่แล้ว | เบี้ยงวดปัจจุบัน | สถานะ | งวดชำระ | วันอนุมัติ | วันถึงกำหนด | วันเกิด</span>
+    </div>
+    <div style="padding:14px 16px">
+      <textarea id="import-textarea" placeholder="Paste ข้อมูลที่นี่..." style="width:100%;height:200px;font-family:monospace;font-size:11px;padding:10px;border:1.5px solid #dde5e5;border-radius:8px;resize:vertical;outline:none;background:#fafcfc;line-height:1.6" oninput="previewImport()"></textarea>
+      <div id="import-preview" style="font-size:12px;color:#555;margin-top:8px;min-height:20px"></div>
+    </div>
+    <div style="padding:0 16px 14px;display:flex;gap:8px;justify-content:flex-end">
+      <button onclick="closeImportModal()" style="padding:9px 20px;background:#f0f4f4;border:1px solid #dde5e5;border-radius:8px;font-size:13px;cursor:pointer;font-family:'Sarabun',sans-serif">ยกเลิก</button>
+      <button onclick="loadImportData()" style="padding:9px 22px;background:#1a3a3a;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;font-family:'Sarabun',sans-serif">&#10003; โหลดข้อมูล</button>
+    </div>
+  </div>
+</div>
+
+<!-- DRAWER -->
+<div class="drawer-overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-hdr">
+    <div><div class="drawer-hdr-name" id="d-name"></div><div class="drawer-hdr-sub" id="d-sub"></div></div>
+    <button class="drawer-close" onclick="closeDrawer()">&#10005;</button>
+  </div>
+  <div class="drawer-body" id="d-body"></div>
+</div>
+<script>
+const RAW=[
+{id:1,pol:'T229623530',plan:'20PLAND',name:'น.ส. รติชา ประภาพรพิพัฒน์',sum:0,prev:1939,curr:0,status:'กรมธรรม์ขาดอายุ',freq:'รายเดือน',appr:'05/17/2022',due:'06/16/2025',dob:'10/03/1999'},
+{id:2,pol:'T229672866',plan:'20PLAND',name:'น.ส. ตวงภรณ์ลาภสาร',sum:100000,prev:23300,curr:23300,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'06/10/2022',due:'06/08/2026',dob:'06/16/1997'},
+{id:3,pol:'T231423197',plan:'20PLAND',name:'นาย จาฏุพัจน์ตุงคะเสรีรักษ์',sum:100000,prev:18004,curr:24582,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'10/12/2022',due:'10/12/2026',dob:'05/18/1998'},
+{id:4,pol:'T231671826',plan:'20PLAND',name:'นาง อมรรัตน์ทองชื่น',sum:0,prev:3844,curr:0,status:'กรมธรรม์ขาดอายุ',freq:'รายเดือน',appr:'11/07/2022',due:'12/05/2024',dob:'10/07/1969'},
+{id:5,pol:'T233140119',plan:'20PLAND',name:'น.ส. ปารณีย์ ประภาพรพิพัฒน์',sum:0,prev:2130,curr:0,status:'กรมธรรม์ขาดอายุ',freq:'รายเดือน',appr:'02/18/2023',due:'03/16/2026',dob:'11/13/1997'},
+{id:6,pol:'T233267908',plan:'20PLACND',name:'น.ส. ปภัสสวรรณ บุญประเสริฐ',sum:0,prev:0,curr:29140,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'11/18/1997'},
+{id:7,pol:'T233283856',plan:'20PLACND',name:'นาย มณฑล บุญแต้ม',sum:0,prev:0,curr:47305,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'02/27/1983'},
+{id:8,pol:'T234013656',plan:'20PLAND',name:'นาย บวร ทวีรติธรรม',sum:0,prev:14344,curr:0,status:'กรมธรรม์ขาดอายุ',freq:'รายปี',appr:'04/24/2023',due:'04/21/2024',dob:'04/30/1980'},
+{id:9,pol:'T235916985',plan:'20PLAND',name:'นาย วัลลภ ตั้งวุฒิพงศ์',sum:100000,prev:29160,curr:29160,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/18/2023',due:'09/18/2026',dob:'06/23/1982'},
+{id:10,pol:'T236007097',plan:'20PLAND',name:'น.ส. สุภัทรา ราชายนต์',sum:100000,prev:30196,curr:30196,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/23/2023',due:'09/23/2026',dob:'03/09/1982'},
+{id:11,pol:'T236374199',plan:'20PLAND',name:'น.ส. พันธ์วิรา นาวี',sum:0,prev:2547,curr:0,status:'กรมธรรม์ขาดอายุ',freq:'รายเดือน',appr:'10/16/2023',due:'11/16/2025',dob:'11/21/2001'},
+{id:12,pol:'T236401952',plan:'20PLAND',name:'น.ส. พราวศิริจารุไสลพงษ์',sum:100000,prev:1400,curr:4400,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'10/25/2023',due:'10/25/2026',dob:'01/03/1982'},
+{id:13,pol:'T236405602',plan:'10WRSND',name:'น.ส. พราวศิริจารุไสลพงษ์',sum:250000,prev:74875,curr:74875,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'10/25/2023',due:'10/19/2026',dob:'01/03/1982'},
+{id:14,pol:'T236451876',plan:'20PLAND',name:'นาย ชาญชัย นรโคตร',sum:100000,prev:22412,curr:22412,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'10/23/2023',due:'10/23/2026',dob:'10/30/1995'},
+{id:15,pol:'T236557505',plan:'20PLAND',name:'น.ส. กวิสรา บุญทองโท',sum:100000,prev:26200,curr:26200,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'11/01/2023',due:'10/30/2026',dob:'11/26/1998'},
+{id:16,pol:'T236630888',plan:'85RA60NB',name:'นาย พีระวุฒิสดประเสริฐ',sum:730598,prev:231936,curr:231936,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'11/06/2023',due:'11/05/2026',dob:'06/27/1979'},
+{id:17,pol:'T236633788',plan:'85RA60NB',name:'น.ส. รัตน์ฉัตร ฉันทวงศ์วุฒิ',sum:337818,prev:107244,curr:107244,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'11/07/2023',due:'11/05/2026',dob:'02/10/1977'},
+{id:18,pol:'T236648896',plan:'20PLACND',name:'น.ส. พิชานันท์ มานะพัฒนาการ',sum:1000000,prev:42130,curr:42130,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'11/07/2023',due:'11/07/2026',dob:'05/28/1982'},
+{id:19,pol:'T237062455',plan:'85RA60NB',name:'นาย มณฑล บุญแต้ม',sum:164385,prev:52186,curr:52186,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'12/08/2023',due:'12/08/2026',dob:'02/27/1983'},
+{id:20,pol:'T237172824',plan:'20PLAND',name:'นาย บัญชา โอฬารวิริยะกิจ',sum:700000,prev:19208,curr:19208,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'12/14/2023',due:'12/14/2026',dob:'06/05/1981'},
+{id:21,pol:'T237231079',plan:'85RA60NB',name:'นาง พิมพ์ณภา โทมัสเซน',sum:287153,prev:46487,curr:46487,status:'กรมธรรม์มีผลบังคับ',freq:'ราย6เดือน',appr:'12/18/2023',due:'06/17/2026',dob:'03/03/1983'},
+{id:22,pol:'T237231862',plan:'10WRSND',name:'นาง พิมพ์ณภา โทมัสเซน',sum:150000,prev:43701,curr:43701,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'12/18/2023',due:'12/17/2026',dob:'03/03/1983'},
+{id:23,pol:'T237262653',plan:'85RA60NB',name:'น.ส. กุลรดา บัวอินทร์',sum:188997,prev:5401,curr:5401,status:'กรมธรรม์มีผลบังคับ',freq:'รายเดือน',appr:'12/19/2023',due:'05/19/2026',dob:'04/18/1979'},
+{id:24,pol:'T237403755',plan:'10WRSND',name:'น.ส. อรอุรัสยา มะเริงสิทธิ์ปภา',sum:270000,prev:70435,curr:70435,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'12/25/2023',due:'12/24/2026',dob:'06/27/1987'},
+{id:25,pol:'T237843292',plan:'20PLAND',name:'ด.ญ. กวินทรา กลิ่นมณี',sum:0,prev:0,curr:26094,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'10/30/2017'},
+{id:26,pol:'T237843629',plan:'20PLAND',name:'ด.ญ. นันทัชพร กลิ่นมณี',sum:100000,prev:48158,curr:26058,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'01/22/2024',due:'01/14/2027',dob:'11/16/2020'},
+{id:27,pol:'T237876120',plan:'10WRSND',name:'น.ส. ระวิวรรณ จิตต์รัตนจินดา',sum:125000,prev:44184,curr:44184,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'01/30/2024',due:'01/30/2027',dob:'10/20/1976'},
+{id:28,pol:'T237893750',plan:'20PLAND',name:'น.ส. อรอุรัสยา มะเริงสิทธิ์ปภา',sum:100000,prev:32993,curr:32993,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'02/02/2024',due:'02/01/2027',dob:'06/27/1987'},
+{id:29,pol:'T238108101',plan:'20PLAND',name:'ด.ช. กฤตธน ตั้งวุฒิพงศ์',sum:100000,prev:52715,curr:28515,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'02/05/2024',due:'02/04/2027',dob:'01/29/2021'},
+{id:30,pol:'T238291788',plan:'20PWLND',name:'นาย ธนกฤต ฤทธิ์เต็ม',sum:200000,prev:43946,curr:48571,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'03/04/2024',due:'03/01/2027',dob:'10/03/1980'},
+{id:31,pol:'T238484265',plan:'20PLAND',name:'น.ส. ฤทัยชนก นาวี',sum:100000,prev:26751,curr:26751,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'04/10/2024',due:'04/10/2027',dob:'08/24/1993'},
+{id:32,pol:'T238534762',plan:'20PLAND',name:'น.ส. ธมกร วรจินต์',sum:100000,prev:3307,curr:3307,status:'กรมธรรม์มีผลบังคับ',freq:'รายเดือน',appr:'03/18/2024',due:'05/18/2026',dob:'06/18/1980'},
+{id:33,pol:'T239081667',plan:'20PLAND',name:'น.ส. วริญภรณ์พันวงษา',sum:100000,prev:30111,curr:30111,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'04/29/2024',due:'04/29/2027',dob:'08/11/1993'},
+{id:34,pol:'T239082187',plan:'20PLACND',name:'นาย ณัฐวุฒิพุฒิวรชัย',sum:1000000,prev:43240,curr:43240,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'04/18/2024',due:'04/18/2027',dob:'07/10/1984'},
+{id:35,pol:'T239385729',plan:'20PLAND',name:'น.ส. วันวิสา สร้อยทอง',sum:300000,prev:39117,curr:39798,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'05/15/2024',due:'05/14/2026',dob:'06/02/1985'},
+{id:36,pol:'T239520555',plan:'20PLAND',name:'นาง วิมล พันวงษา',sum:100000,prev:26907,curr:34432,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'06/07/2024',due:'06/06/2026',dob:'12/05/1964'},
+{id:37,pol:'T239892720',plan:'85RA60NB',name:'น.ส. ไลลา อับดุลลากาซิม',sum:200718,prev:95580,curr:95580,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'06/21/2024',due:'06/21/2026',dob:'07/22/1981'},
+{id:38,pol:'T241145546',plan:'20PLACND',name:'น.ส. เฌอลินญ์ วรรณอชิระนันท์',sum:1000000,prev:33890,curr:33890,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/23/2024',due:'09/22/2026',dob:'05/22/1992'},
+{id:39,pol:'T242354640',plan:'85RA60NB',name:'น.ส. กุลศิริว่องเวโรจน์',sum:212118,prev:101008,curr:101008,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'12/16/2024',due:'12/15/2026',dob:'02/29/1980'},
+{id:40,pol:'T242355513',plan:'85RA60NB',name:'นาย วิโรจน์วิชยภิญโญ',sum:168444,prev:80211,curr:80211,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'12/16/2024',due:'12/15/2026',dob:'11/16/1980'},
+{id:41,pol:'T242623847',plan:'20PLAND',name:'น.ส. กรรณิการ์จิรสุนทรพัชร์',sum:0,prev:53700,curr:0,status:'กรมธรรม์ขาดอายุ',freq:'รายปี',appr:'12/24/2024',due:'12/24/2025',dob:'03/12/1990'},
+{id:42,pol:'T243263730',plan:'85RA60NB',name:'น.ส. พิชานันท์ มานะพัฒนาการ',sum:105833,prev:50397,curr:50397,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'01/27/2025',due:'01/26/2027',dob:'05/28/1982'},
+{id:43,pol:'T245519026',plan:'20PLAND',name:'นาย ธนวินท์พันธุ์รัตน์',sum:0,prev:0,curr:2295,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'06/06/2000'},
+{id:44,pol:'T246400053',plan:'10PLACND',name:'น.ส. เกษร สร้อยทอง',sum:400000,prev:44476,curr:44476,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/02/2025',due:'09/01/2026',dob:'11/02/1975'},
+{id:45,pol:'T247036219',plan:'9P90RND',name:'นาย ณพล โรจนดำรงกุล',sum:66671,prev:60610,curr:60610,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/27/2025',due:'09/27/2026',dob:'04/29/1991'},
+{id:46,pol:'T247154382',plan:'85RA60NB',name:'นาย คณิต อร่ามกิจโพธา',sum:78624,prev:74880,curr:74880,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/30/2025',due:'09/30/2026',dob:'01/24/1983'},
+{id:47,pol:'T247631520',plan:'85RA60NB',name:'น.ส. ศิริลักษณ์พัวพานิช',sum:21706,prev:20672,curr:20672,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'11/10/2025',due:'11/10/2026',dob:'12/24/1999'},
+{id:48,pol:'T247660591',plan:'10WRSND',name:'น.ส. สุกานดา ฉัตรค้าวงศ์',sum:150000,prev:44925,curr:44925,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'11/17/2025',due:'11/13/2026',dob:'04/11/1984'},
+{id:49,pol:'T249052372',plan:'20PLAND',name:'น.ส. ปารณีย์ ประภาพรพิพัฒน์',sum:0,prev:0,curr:27234,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'11/13/1997'},
+{id:50,pol:'T249250637',plan:'20PLAND',name:'น.ส. เกษร สร้อยทอง',sum:100000,prev:37872,curr:42972,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'02/20/2026',due:'02/20/2027',dob:'11/02/1975'},
+{id:51,pol:'T252844069',plan:'85RA60NB',name:'น.ส. วันวิสา สร้อยทอง',sum:28715,prev:27348,curr:27348,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'05/15/2026',due:'05/15/2027',dob:'06/02/1985'},
+{id:52,pol:'T255834267',plan:'10PLACND',name:'นาย อัครพงษ์จิรวงศ์นิรันดร',sum:500000,prev:42315,curr:42315,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'03/14/2026',due:'03/14/2027',dob:'09/27/1982'},
+{id:53,pol:'U800262718',plan:'RILPN5',name:'น.พ. วรพจน์เชาวะวณิช',sum:600000,prev:30000,curr:30000,status:'กรมธรรม์มีผลบังคับ',freq:'ราย3เดือน',appr:'11/25/2014',due:'02/24/2024',dob:'01/14/1985'},
+{id:54,pol:'U800338613',plan:'RILPN5',name:'น.ส. อัจจิมา สูงสถิตานนท์',sum:1000000,prev:100000,curr:100000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'05/23/2015',due:'05/20/2026',dob:'12/20/1985'},
+{id:55,pol:'U800425335',plan:'NILPN5',name:'นาย เกษม บูรณะชนอาภา',sum:2750000,prev:72660,curr:72660,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'02/25/2016',due:'02/23/2024',dob:'03/07/1986'},
+{id:56,pol:'U885079405',plan:'NILPP5',name:'นาย อาชาญนนท์ แซ่ชื้อ',sum:660000,prev:48983,curr:48983,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'01/28/2023',due:'01/28/2027',dob:'10/27/1998'},
+{id:57,pol:'U885197604',plan:'NILPP5',name:'ด.ช. ธนาภพ ทองตันวรภัทร',sum:1200000,prev:61000,curr:61000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'02/22/2023',due:'02/21/2027',dob:'05/28/2021'},
+{id:58,pol:'U885224962',plan:'NILPP5',name:'นาย ณัฐวุฒิพุฒิวรชัย',sum:1500000,prev:89730,curr:89730,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'03/03/2023',due:'03/03/2027',dob:'07/10/1984'},
+{id:59,pol:'U885236934',plan:'NILPP5',name:'ด.ญ. ธิชา เชาวะวณิช',sum:1200000,prev:71000,curr:71000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'03/11/2023',due:'03/10/2027',dob:'10/03/2021'},
+{id:60,pol:'U885255371',plan:'NILPP5',name:'น.ส. ศรัญญา เอี๊ยบฮวย',sum:1500000,prev:83559,curr:83559,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'03/20/2023',due:'03/19/2027',dob:'04/13/1985'},
+{id:61,pol:'U885282988',plan:'NILPP5',name:'นาย สมเจตน์เตชะอินทราวงศ์',sum:0,prev:0,curr:162931,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'05/30/1981'},
+{id:62,pol:'U885305218',plan:'NILPP5',name:'นาย อานนท์ เหลี่ยมดี',sum:0,prev:125786,curr:0,status:'กรมธรรม์ไม่มีผลบังคับ (Freelook)',freq:'รายปี',appr:'04/10/2023',due:'04/09/2024',dob:'06/19/1981'},
+{id:63,pol:'U885309450',plan:'NILPP5',name:'น.ส. พราวศิริจารุไสลพงษ์',sum:1500000,prev:136481,curr:136481,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'04/18/2023',due:'04/18/2027',dob:'01/03/1982'},
+{id:64,pol:'U885347328',plan:'NILPP5',name:'น.ส. ไลลา อับดุลลากาซิม',sum:1100000,prev:94116,curr:94109,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'05/17/2023',due:'05/16/2026',dob:'07/22/1981'},
+{id:65,pol:'U885358249',plan:'NILPP5',name:'น.ส. กุลรดา บัวอินทร์',sum:1450000,prev:35888,curr:11963,status:'กรมธรรม์มีผลบังคับ',freq:'รายเดือน',appr:'05/20/2023',due:'07/20/2026',dob:'04/18/1979'},
+{id:66,pol:'U885370913',plan:'NILPP5',name:'น.ส. ศศิวิมล พฤฒิวรกุล',sum:370000,prev:25407,curr:25407,status:'กรมธรรม์มีผลบังคับ',freq:'ราย6เดือน',appr:'05/15/2023',due:'05/15/2026',dob:'08/08/1998'},
+{id:67,pol:'U885372526',plan:'NILPP5',name:'นาย เอกกร สุวรรณวงศ์',sum:370000,prev:23350,curr:23350,status:'กรมธรรม์มีผลบังคับ',freq:'ราย6เดือน',appr:'05/19/2023',due:'05/16/2026',dob:'08/26/1999'},
+{id:68,pol:'U885379464',plan:'NILPP5',name:'นาง ชวิศา บุณยวีย์',sum:4600000,prev:42000,curr:42000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'05/25/2023',due:'05/23/2026',dob:'12/12/1985'},
+{id:69,pol:'U885440157',plan:'NILPP5',name:'น.พ. วรพจน์เชาวะวณิช',sum:4000000,prev:115000,curr:115000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'08/03/2023',due:'07/29/2026',dob:'01/14/1985'},
+{id:70,pol:'U885509195',plan:'NILPP5',name:'น.ส. สุกานดา ฉัตรค้าวงศ์',sum:1200000,prev:30000,curr:30000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'07/22/2023',due:'07/20/2026',dob:'04/11/1984'},
+{id:71,pol:'U885617236',plan:'NILPP5',name:'น.ส. ธนวรรณ ชูเทพ',sum:1000000,prev:114720,curr:114720,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/20/2023',due:'09/04/2026',dob:'10/15/1984'},
+{id:72,pol:'U885664263',plan:'NILPP5',name:'น.ส. กมลลักษณ์ ไชยมงคล',sum:0,prev:66209,curr:0,status:'กรมธรรม์สิ้นผลบังคับ (เวนคืนอัตโนมัติ)',freq:'รายปี',appr:'09/25/2023',due:'09/25/2024',dob:'04/05/1989'},
+{id:73,pol:'U885717550',plan:'NILPP5',name:'นาย พีระวุฒิสดประเสริฐ',sum:0,prev:0,curr:0,status:'กรมธรรม์ไม่มีผลบังคับ',freq:'รายปี',appr:'10/16/2023',due:'10/14/2024',dob:'06/27/1979'},
+{id:74,pol:'U885740051',plan:'NILPP5',name:'นาย พีระวุฒิสดประเสริฐ',sum:0,prev:0,curr:83000,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'06/27/1979'},
+{id:75,pol:'U885767034',plan:'NILPP5',name:'น.ส. อัจจิมา สูงสถิตานนท์',sum:1300000,prev:83600,curr:83600,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'11/08/2023',due:'11/07/2026',dob:'12/20/1985'},
+{id:76,pol:'U885839894',plan:'20ILH5',name:'นาย ธนกฤต ฤทธิ์เต็ม',sum:0,prev:0,curr:225000,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'10/03/1980'},
+{id:77,pol:'U885846874',plan:'NILPP5',name:'น.ส. กุลศิริว่องเวโรจน์',sum:2100000,prev:141151,curr:141151,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'12/16/2023',due:'12/16/2026',dob:'11/16/1980'},
+{id:78,pol:'U885847048',plan:'NILPP5',name:'นาย วิโรจน์วิชยภิญโญ',sum:2250000,prev:178773,curr:178773,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'12/26/2023',due:'12/26/2026',dob:'11/16/1980'},
+{id:79,pol:'U885969243',plan:'20ILN5',name:'นาง พิมพ์ณภา โทมัสเซน',sum:1500000,prev:25050,curr:25050,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'02/10/2024',due:'02/10/2027',dob:'03/03/1983'},
+{id:80,pol:'U886099154',plan:'15ILWH5',name:'นาย จตุพล ธรรมชัยโสภิต',sum:15000000,prev:480000,curr:480000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'05/14/2024',due:'05/13/2027',dob:'12/23/1973'},
+{id:81,pol:'U886175081',plan:'NILPP5',name:'นาย อัครพงษ์จิรวงศ์นิรันดร',sum:1500000,prev:84536,curr:84536,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'05/27/2024',due:'05/26/2027',dob:'09/27/1982'},
+{id:82,pol:'U886195663',plan:'NILPP5',name:'ด.ญ. อัญญา วิชยภิญโญ',sum:360000,prev:66693,curr:66693,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'06/03/2024',due:'06/02/2026',dob:'11/30/2023'},
+{id:83,pol:'U886197470',plan:'NILPP5',name:'ด.ช. สุพีรณัฐ พรนิยมประทีป',sum:360000,prev:71253,curr:35627,status:'กรมธรรม์มีผลบังคับ',freq:'ราย6เดือน',appr:'06/03/2024',due:'06/03/2026',dob:'05/09/2024'},
+{id:84,pol:'U886220457',plan:'NILPP5',name:'ด.ช. พัทธนันท์ สายไหม',sum:900000,prev:62681,curr:62681,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'06/24/2024',due:'06/24/2026',dob:'05/09/2021'},
+{id:85,pol:'U886284671',plan:'NILPP5',name:'นาย ทรงพล กิตติเวช',sum:1110000,prev:8177,curr:8177,status:'กรมธรรม์มีผลบังคับ',freq:'รายเดือน',appr:'07/24/2024',due:'05/24/2026',dob:'01/31/1983'},
+{id:86,pol:'U886331663',plan:'15ILWH5',name:'นาง นภาพร อ่าสุริยา',sum:20000000,prev:442000,curr:442000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'08/22/2024',due:'08/22/2026',dob:'06/04/1980'},
+{id:87,pol:'U886362344',plan:'NILPP5',name:'น.ส. อภิญญา พุฒิวรชัย',sum:1350000,prev:105145,curr:105145,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'08/27/2024',due:'08/27/2026',dob:'01/01/1981'},
+{id:88,pol:'U886449144',plan:'15ILWH5',name:'นาย พงษ์ฤทธิ์ศรีพิทักษ์สกุล',sum:15000000,prev:378000,curr:378000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/10/2024',due:'09/05/2026',dob:'10/16/1979'},
+{id:89,pol:'U886505774',plan:'20ILH5',name:'นาย ทรงพล กิตติเวช',sum:10000000,prev:209000,curr:209000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/20/2024',due:'09/19/2026',dob:'01/31/1983'},
+{id:90,pol:'U886506207',plan:'NILPP5',name:'น.ส. รัสมน กิตติเวช',sum:1500000,prev:77159,curr:77159,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/21/2024',due:'09/19/2026',dob:'02/09/1991'},
+{id:91,pol:'U886527574',plan:'NILPP5',name:'นาย คณิต อร่ามกิจโพธา',sum:1200000,prev:101126,curr:101126,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/25/2024',due:'09/24/2026',dob:'01/24/1983'},
+{id:92,pol:'U886629922',plan:'NILPP5',name:'น.ส. จรินทร์ทิพย์ ยงกุลวณิช',sum:0,prev:0,curr:0,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'06/21/1974'},
+{id:93,pol:'U886683719',plan:'NILPP5',name:'นาย เอกวีร์เตชอนันต์พิพัฒน์',sum:0,prev:0,curr:90819,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'08/20/1989'},
+{id:94,pol:'U886764023',plan:'NILPP5',name:'นาย กฤษฎา น้อยโรจน์',sum:0,prev:105786,curr:0,status:'กรมธรรม์ไม่มีผลบังคับ (Freelook)',freq:'รายปี',appr:'12/07/2024',due:'12/07/2025',dob:'03/17/1983'},
+{id:95,pol:'U886789435',plan:'MILP5',name:'น.ส. อภิญญา พุฒิวรชัย',sum:700000,prev:70000,curr:70000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'12/17/2024',due:'12/17/2026',dob:'01/01/1981'},
+{id:96,pol:'U886790987',plan:'MILP5',name:'น.ส. วันวิสา สร้อยทอง',sum:400000,prev:40000,curr:40000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'12/17/2024',due:'12/17/2026',dob:'06/02/1985'},
+{id:97,pol:'U886805380',plan:'MILP5',name:'นาย อัครพงษ์จิรวงศ์นิรันดร',sum:600000,prev:60000,curr:60000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'12/21/2024',due:'12/21/2026',dob:'09/27/1982'},
+{id:98,pol:'U886810524',plan:'NILPP5',name:'นาย กฤตธีเทพชาตรี',sum:0,prev:0,curr:104101,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'03/23/1984'},
+{id:99,pol:'U886810809',plan:'NILPP5',name:'น.ส. มนชิตา เทพชาตรี',sum:0,prev:0,curr:96919,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'05/01/1984'},
+{id:100,pol:'U887005396',plan:'MILP5',name:'นาย วัชระ นาวี',sum:1000000,prev:50000,curr:50000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'01/20/2025',due:'01/19/2027',dob:'01/27/1982'},
+{id:101,pol:'U887051450',plan:'20ILN5',name:'นาย คณิต อร่ามกิจโพธา',sum:3000000,prev:68100,curr:68100,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'02/04/2025',due:'02/04/2027',dob:'01/24/1983'},
+{id:102,pol:'U887057111',plan:'MILP5',name:'น.ส. ศศิวิมล พฤฒิวรกุล',sum:300000,prev:30000,curr:30000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'02/06/2025',due:'02/06/2027',dob:'08/08/1998'},
+{id:103,pol:'U887057140',plan:'MILP5',name:'นาย เอกกร สุวรรณวงศ์',sum:1500000,prev:30000,curr:30000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'02/06/2025',due:'02/06/2027',dob:'08/26/1999'},
+{id:104,pol:'U887080159',plan:'NILPP5',name:'นาง นภาพร อ่าสุริยา',sum:1800000,prev:132859,curr:132859,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'03/06/2025',due:'03/05/2027',dob:'06/04/1980'},
+{id:105,pol:'U887189678',plan:'MILP5',name:'น.ส. ปารณีย์ ประภาพรพิพัฒน์',sum:350000,prev:35000,curr:35000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'04/16/2025',due:'03/13/2027',dob:'11/13/1997'},
+{id:106,pol:'U887244393',plan:'15ILWH5',name:'นาง สุชาดา คิวานนท์',sum:15000000,prev:381000,curr:381000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'04/24/2025',due:'04/24/2027',dob:'02/12/1976'},
+{id:107,pol:'U887244791',plan:'MILP5',name:'น.ส. อุณธรีญา รมยานนท์',sum:360000,prev:36000,curr:36000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'05/14/2025',due:'04/24/2027',dob:'10/12/1989'},
+{id:108,pol:'U887269093',plan:'MILP5',name:'น.ส. กุลศิริว่องเวโรจน์',sum:1000000,prev:100000,curr:100000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'05/26/2025',due:'05/25/2026',dob:'02/29/1980'},
+{id:109,pol:'U887312995',plan:'20ILWH5',name:'นาย ณพล โรจนดำรงกุล',sum:0,prev:0,curr:144000,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'04/29/1991'},
+{id:110,pol:'U887323670',plan:'20ILWH5',name:'นาย ณพล โรจนดำรงกุล',sum:10000000,prev:144000,curr:144000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'07/26/2025',due:'07/19/2026',dob:'04/29/1991'},
+{id:111,pol:'U887347148',plan:'MILP5',name:'น.ส. เกษร สร้อยทอง',sum:600000,prev:60000,curr:60000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/03/2025',due:'09/01/2026',dob:'11/02/1975'},
+{id:112,pol:'U887356951',plan:'5ILEH5',name:'น.ส. พิมพ์ศิริจารุไสลพงษ์',sum:10000000,prev:521000,curr:521000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'08/29/2025',due:'08/17/2026',dob:'09/23/1979'},
+{id:113,pol:'U887382679',plan:'MILP5',name:'น.ส. เกษร สร้อยทอง',sum:0,prev:0,curr:60000,status:'ใบคำขอไม่ผ่านการพิจารณา',freq:'รายปี',appr:'',due:'',dob:'11/02/1975'},
+{id:114,pol:'U887385508',plan:'MILP5',name:'น.ส. ชลิดา แสงนิล',sum:3000000,prev:75000,curr:75000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/08/2025',due:'09/06/2026',dob:'04/12/1987'},
+{id:115,pol:'U887399387',plan:'MILP5',name:'น.ส. รัสมน กิตติเวช',sum:600000,prev:60000,curr:60000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'09/22/2025',due:'09/22/2026',dob:'02/09/1991'},
+{id:116,pol:'U887426027',plan:'MILP5',name:'น.ส. ศรัญญา เอี๊ยบฮวย',sum:720000,prev:72000,curr:72000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'10/21/2025',due:'10/21/2026',dob:'04/13/1985'},
+{id:117,pol:'U887452473',plan:'5ILC5',name:'นาย กิตติพงษ์ หาญเจริญ',sum:563723,prev:512475,curr:512475,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'11/18/2025',due:'11/17/2026',dob:'08/28/1984'},
+{id:118,pol:'U887542396',plan:'NILPP5',name:'นาย ทิติธัช วิทยานุกรกิจ',sum:360000,prev:49179,curr:49179,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'01/17/2026',due:'01/17/2027',dob:'10/04/1995'},
+{id:119,pol:'U887542448',plan:'MILP5',name:'นาย ทิติธัช วิทยานุกรกิจ',sum:400000,prev:36000,curr:36000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'01/17/2026',due:'01/17/2027',dob:'10/04/1995'},
+{id:120,pol:'U887586556',plan:'15ILWH5',name:'น.ส. อัจจิมา สูงสถิตานนท์',sum:15000000,prev:269822,curr:269822,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'02/27/2026',due:'02/27/2027',dob:'12/20/1985'},
+{id:121,pol:'U887632484',plan:'5ILWH5',name:'นาย กิตติพงษ์ หาญเจริญ',sum:15000000,prev:819000,curr:819000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'03/21/2026',due:'03/12/2027',dob:'08/28/1984'},
+{id:122,pol:'U887648562',plan:'NILPP5',name:'น.ส. วิสมา วิทยานุกรกิจ',sum:2000000,prev:135594,curr:135594,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'03/26/2026',due:'03/20/2027',dob:'09/23/1979'},
+{id:123,pol:'U887697733',plan:'MILP5',name:'ด.ช. พัทธนันท์ สายไหม',sum:600000,prev:60000,curr:60000,status:'กรมธรรม์มีผลบังคับ',freq:'รายปี',appr:'04/20/2026',due:'04/19/2027',dob:'05/09/2021'}
+];
+const CATS={'ประกันชีวิต':['20PLAND','20PLACND','20PWLND'],'บำนาญ':['85RA60NB','9P90RND'],'Unit Link / ILP':['NILPP5','MILP5','15ILWH5','20ILH5','5ILWH5','20ILWH5','5ILC5','5ILEH5','20ILN5','NILPN5'],'สะสมทรัพย์ระยะสั้น':['10WRSND','10PLACND'],'RILP / ประกันพิเศษ':['RILPN5']};
+const COLORS=['#1a3a3a','#B7955E','#2d6a6a','#7a5a2a','#4a9494','#c4a96b','#1d4545','#8b6914'];
+function getCat(p){for(const[k,v]of Object.entries(CATS))if(v.includes(p))return k;return'อื่นๆ';}
+const DATA=RAW.map(r=>({...r,cat:getCat(r.plan)}));
+function parseDate(s){if(!s)return null;const[m,d,y]=s.split('/');return new Date(y,m-1,d);}
+function fmt(n){return n?n.toLocaleString('th-TH'):'0';}
+function calcAge(dob){const d=parseDate(dob);if(!d)return'?';let a=new Date().getFullYear()-d.getFullYear();if(new Date()<new Date(new Date().getFullYear(),d.getMonth(),d.getDate()))a--;return a;}
+function isDueSoon(due){const d=parseDate(due);if(!d)return false;const diff=(d-new Date())/864e5;return diff>=0&&diff<=30;}
+function statusCls(s){if(s.includes('มีผลบังคับ')&&!s.includes('ไม่'))return'active';if(s.includes('ขาดอายุ'))return'lapsed';if(s.includes('ไม่ผ่าน'))return'pending';return'other';}
+function badgeCls(s){return{active:'b-active',lapsed:'b-lapsed',pending:'b-pending',other:'b-other'}[statusCls(s)]||'b-other';}
+function rowCls(s){return{active:'active-row',lapsed:'lapsed-row',pending:'pending-row',other:'other-row'}[statusCls(s)]||'';}
+let filtered=[...DATA],sortKey='id',sortDir=1,page=1;
+const PER=20;
+function buildFilters(){
+  Object.keys(CATS).forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;document.getElementById('fCat').appendChild(o);});
+  [...new Set(DATA.map(d=>d.status))].sort().forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;document.getElementById('fStat').appendChild(o);});
+  [...new Set(DATA.map(d=>d.freq))].sort().forEach(f=>{const o=document.createElement('option');o.value=f;o.textContent=f;document.getElementById('fFreq').appendChild(o);});
+  updatePlanFilter('');
+}
+function catChanged(){updatePlanFilter(document.getElementById('fCat').value);applyFilter();}
+function updatePlanFilter(cat){
+  const fp=document.getElementById('fPlan');
+  fp.innerHTML='<option value="">แบบประกัน (ทั้งหมด)</option>';
+  const plans=cat?(CATS[cat]||[]):[...new Set(DATA.map(d=>d.plan))].sort();
+  plans.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;fp.appendChild(o);});
+}
+function resetFilter(){
+  ['srch','fCat','fPlan','fStat','fFreq'].forEach(id=>document.getElementById(id).value='');
+  updatePlanFilter('');applyFilter();
+}
+function applyFilter(){
+  const srch=document.getElementById('srch').value.toLowerCase();
+  const cat=document.getElementById('fCat').value;
+  const plan=document.getElementById('fPlan').value;
+  const stat=document.getElementById('fStat').value;
+  const freq=document.getElementById('fFreq').value;
+  filtered=DATA.filter(r=>{
+    if(srch&&!r.name.toLowerCase().includes(srch))return false;
+    if(cat&&r.cat!==cat)return false;
+    if(plan&&r.plan!==plan)return false;
+    if(stat&&r.status!==stat)return false;
+    if(freq&&r.freq!==freq)return false;
+    return true;
+  });
+  page=1;renderTable();renderKPI();
+}
+function sortBy(key){
+  if(sortKey===key)sortDir*=-1;else{sortKey=key;sortDir=1;}
+  document.querySelectorAll('.sort-icon').forEach(e=>e.textContent='');
+  const el=document.getElementById('s-'+key);if(el)el.textContent=sortDir>0?'↑':'↓';
+  filtered.sort((a,b)=>{
+    let va=a[key],vb=b[key];
+    if(key==='due'||key==='dob'){va=parseDate(va)||new Date(9999,0);vb=parseDate(vb)||new Date(9999,0);}
+    if(typeof va==='number')return(va-vb)*sortDir;
+    return String(va).localeCompare(String(vb),'th')*sortDir;
+  });
+  renderTable();
+}
+function renderKPI(){
+  const active=filtered.filter(r=>r.status.includes('มีผลบังคับ')&&!r.status.includes('ไม่'));
+  const lapsed=filtered.filter(r=>r.status.includes('ขาดอายุ'));
+  const rej=filtered.filter(r=>r.status.includes('ไม่ผ่าน'));
+  const totalPrem=active.reduce((s,r)=>s+r.curr,0);
+  const totalSum=active.reduce((s,r)=>s+r.sum,0);
+  document.getElementById('kpi-area').innerHTML=`
+    <div class="kpi"><div class="kpi-val">${filtered.length}</div><div class="kpi-lbl">กรมธรรม์ทั้งหมด</div></div>
+    <div class="kpi"><div class="kpi-val" style="color:#27ae60">${active.length}</div><div class="kpi-lbl">มีผลบังคับ</div></div>
+    <div class="kpi warn"><div class="kpi-val">${lapsed.length}</div><div class="kpi-lbl">ขาดอายุ</div></div>
+    <div class="kpi warn"><div class="kpi-val">${rej.length}</div><div class="kpi-lbl">ไม่ผ่านพิจารณา</div></div>
+    <div class="kpi gold"><div class="kpi-val">${fmt(totalPrem)}</div><div class="kpi-lbl">เบี้ยรวมงวดนี้ (บาท)</div></div>
+    <div class="kpi"><div class="kpi-val" style="font-size:14px;color:var(--green)">${fmt(totalSum)}</div><div class="kpi-lbl">ทุนประกันรวม (บาท)</div></div>`;
+}
+function renderTable(){
+  const start=(page-1)*PER,end=start+PER,rows=filtered.slice(start,end);
+  if(!rows.length){
+    document.getElementById('tbl-body').innerHTML=`<tr><td colspan="9"><div class="empty-state"><div>🔍</div>ไม่พบข้อมูลที่ตรงกับเงื่อนไข</div></td></tr>`;
+  } else {
+    document.getElementById('tbl-body').innerHTML=rows.map(r=>`
+      <tr class="row ${rowCls(r.status)}" onclick="openDrawer('${r.name.replace(/'/g,"\\'")}')">
+        <td>${r.id}</td>
+        <td style="font-weight:500;max-width:160px;overflow:hidden;text-overflow:ellipsis">${r.name}</td>
+        <td><span style="font-family:monospace;font-size:11px;background:#eef3f3;padding:1px 5px;border-radius:4px">${r.plan}</span></td>
+        <td style="font-size:11px;color:var(--text2)">${r.cat}</td>
+        <td style="text-align:right">${r.sum?fmt(r.sum):'-'}</td>
+        <td style="text-align:right;font-weight:500;color:var(--green)">${r.curr?fmt(r.curr):'-'}</td>
+        <td><span class="badge ${badgeCls(r.status)}">${r.status.replace('กรมธรรม์','').replace('ใบคำขอ','').trim().substring(0,14)}</span>${isDueSoon(r.due)?'<span class="badge b-due">ใกล้ครบ!</span>':''}</td>
+        <td style="font-size:11px;color:var(--text3)">${r.due||'-'}</td>
+        <td style="font-size:11px;color:var(--text3)">${r.dob||'-'}</td>
+      </tr>`).join('');
+  }
+  const total=filtered.length,pages=Math.ceil(total/PER)||1;
+  document.getElementById('pager').innerHTML=`
+    <span>แสดง ${Math.min(start+1,total)}-${Math.min(end,total)} จาก ${total} รายการ</span>
+    <button onclick="changePage(-1)" ${page<=1?'disabled':''}>‹ ก่อนหน้า</button>
+    <span>${page}/${pages}</span>
+    <button onclick="changePage(1)" ${page>=pages?'disabled':''}>ถัดไป ›</button>`;
+}
+function changePage(d){page+=d;renderTable();}
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>{p.classList.remove('active');p.style.display='none';});
+  el.classList.add('active');
+  const target=document.getElementById('panel-'+name);
+  target.classList.add('active');
+  if(name==='list'){target.style.display='flex';target.style.flexDirection='column';}
+  else if(name==='analytics'){target.style.display='flex';target.style.flexDirection='column';setTimeout(renderCharts,80);}
+  else if(name==='due'){target.style.display='flex';target.style.flexDirection='column';renderDue();}
+  else if(name==='bday'){target.style.display='flex';target.style.flexDirection='column';renderBday();}
+}
+function openDrawer(name){
+  const pols=DATA.filter(r=>r.name===name);
+  const active=pols.filter(r=>r.status.includes('มีผลบังคับ')&&!r.status.includes('ไม่'));
+  const totalPrem=active.reduce((s,r)=>s+r.curr,0);
+  const totalSum=active.reduce((s,r)=>s+r.sum,0);
+  const ageNum=pols[0]?parseInt(calcAge(pols[0].dob)):0;
+  const a=ageNum||'?';
+  const cats=new Set(active.map(r=>r.cat));
+  const lapsed=pols.filter(r=>r.status.includes('ขาดอายุ'));
+  const MEDICAL=['20ILH5','15ILWH5','5ILWH5','20ILWH5','5ILEH5'];
+  const hasMedical=active.some(r=>MEDICAL.includes(r.plan));
+  const hasIncome=active.some(r=>r.plan==='5ILC5');
+  const hasLife=cats.has('ประกันชีวิต');
+  const hasILP=cats.has('Unit Link / ILP');
+  const hasPension=cats.has('บำนาญ');
+  const lifePrems=active.filter(r=>r.cat==='ประกันชีวิต').reduce((s,r)=>s+r.curr,0);
+  const savPrems=active.filter(r=>r.cat==='สะสมทรัพย์ระยะสั้น').reduce((s,r)=>s+r.curr,0);
+  const pensionPrems=active.filter(r=>r.cat==='บำนาญ').reduce((s,r)=>s+r.curr,0);
+  const lifeTaxUsed=Math.min(lifePrems+savPrems,100000);
+  const pensionTaxUsed=Math.min(pensionPrems,200000);
+  const lifeTaxRoom=Math.max(0,100000-lifeTaxUsed);
+  const pensionTaxRoom=Math.max(0,200000-pensionTaxUsed);
+  const lifeSum=active.filter(r=>r.cat==='ประกันชีวิต').reduce((s,r)=>s+r.sum,0);
+  const yearsLeft=Math.max(0,60-ageNum);
+  function card(icon,title,st,detail,suggest){
+    const bg=st==='ok'?'#f0faf4':st==='warn'?'#fffbf2':'#fff5f5';
+    const border=st==='ok'?'#a5d6a7':st==='warn'?'#ffe082':'#ef9a9a';
+    const dot=st==='ok'?'#27ae60':st==='warn'?'#f39c12':'#e53935';
+    return `<div style="background:${bg};border:1.5px solid ${border};border-radius:10px;padding:10px 12px;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+        <span style="font-size:15px">${icon}</span>
+        <span style="font-size:12px;font-weight:600;color:#1a3a3a;flex:1">${title}</span>
+        <span style="width:9px;height:9px;border-radius:50%;background:${dot};flex-shrink:0"></span>
+      </div>
+      <div style="font-size:12px;color:#333;line-height:1.5;margin-bottom:${suggest?'6px':'0'}">${detail}</div>
+      ${suggest?`<div style="font-size:11px;font-weight:500;color:${dot};background:rgba(0,0,0,.05);border-radius:6px;padding:5px 8px;line-height:1.5">💡 ${suggest}</div>`:''}
+    </div>`;
+  }
+  let c1,c1d,c1s;
+  if(!hasLife){c1='danger';c1d='ยังไม่มีประกันชีวิต ครอบครัวขาดหลักประกันรายได้';c1s='แนะนำ 20Pay Life ทุนชีวิตขั้นต่ำ 500,000–1,000,000 บาท';}
+  else if(lifeSum<500000){c1='warn';c1d=`ทุนชีวิตรวม ${fmt(lifeSum)} บาท อาจไม่เพียงพอสำหรับครอบครัว`;c1s='พิจารณาเพิ่มทุนชีวิตให้ได้อย่างน้อย 500,000–1,000,000 บาท';}
+  else{c1='ok';c1d=`ทุนชีวิตรวม ${fmt(lifeSum)} บาท มีความคุ้มครองชีวิตเบื้องต้นแล้ว`;c1s='';}
+  let c2,c2d,c2s;
+  if(lifeTaxRoom>0||pensionTaxRoom>0){c2='warn';c2d=`ใช้สิทธิ์ลดหย่อนประกันชีวิต ${fmt(lifeTaxUsed)}/100,000 บาท · บำนาญ ${fmt(pensionTaxUsed)}/200,000 บาท`;c2s=`ยังมีสิทธิ์คงเหลือ: ประกันชีวิต ${fmt(lifeTaxRoom)} บาท · บำนาญ/ILP ${fmt(pensionTaxRoom)} บาท`;}
+  else{c2='ok';c2d='ใช้สิทธิ์ลดหย่อนภาษีครบแล้ว';c2s='';}
+  let c3,c3d,c3s;
+  if(!hasPension&&!hasILP){c3='danger';c3d=`ไม่มีแผนสะสมเพื่อเกษียณเลย อายุ ${a} ปี เหลือเวลา ${yearsLeft} ปีถึงอายุ 60`;c3s='แนะนำ Unit Link (NILPP5/MILP5) หรือบำนาญ (85RA60NB) เพื่อสร้าง Passive Income';}
+  else{c3='ok';c3d=`มีแผนสะสมเพื่อเกษียณแล้ว${yearsLeft>0?' เหลือเวลา '+yearsLeft+' ปีถึงอายุ 60':''}`;c3s='';}
+  let c4,c4d,c4s;
+  if(!hasIncome){c4='warn';c4d='ไม่มีความคุ้มครองชดเชยรายได้ระหว่างพักรักษาตัว';c4s='แนะนำ Hospital Cash / Income Replacement (5ILC5) ชดเชยรายได้วันละ 1,000–3,000 บาท';}
+  else{c4='ok';c4d='มีความคุ้มครองชดเชยรายได้แล้ว';c4s='';}
+  let c5,c5d,c5s;
+  if(!hasMedical){c5='danger';c5d='ไม่มีความคุ้มครองค่ารักษาพยาบาล (Medical Expense) ค่าใช้จ่ายสุขภาพต้องออกเองทั้งหมด';c5s='แนะนำ Health Plan: 20ILH5 / 15ILWH5 / 5ILWH5 คุ้มครองค่าห้อง ค่าผ่าตัด และค่ารักษา OPD';}
+  else{c5='ok';c5d='มีความคุ้มครองค่ารักษาพยาบาลแล้ว';c5s='';}
+  const sts=[c1,c2,c3,c4,c5];
+  const okN=sts.filter(x=>x==='ok').length;
+  const danN=sts.filter(x=>x==='danger').length;
+  const scoreColor=danN>0?'#e53935':okN===5?'#27ae60':'#f39c12';
+  const scoreLabel=danN>0?'ต้องดูแลด่วน':okN===5?'ครอบคลุมดีมาก':'มีช่องว่างที่ควรเติม';
+  document.getElementById('d-name').textContent=name;
+  document.getElementById('d-sub').textContent='อายุ '+a+' ปี · '+pols.length+' กรมธรรม์ · ตัวแทน 24318-663131';
+  document.getElementById('d-body').innerHTML=`
+    <div class="d-section">
+      <div class="d-title">สรุปภาพรวม</div>
+      <div class="d-kpi-row">
+        <div class="d-kpi"><div class="d-kpi-val">${pols.length}</div><div class="d-kpi-lbl">กรมธรรม์รวม</div></div>
+        <div class="d-kpi"><div class="d-kpi-val" style="color:#27ae60">${active.length}</div><div class="d-kpi-lbl">มีผลบังคับ</div></div>
+        <div class="d-kpi"><div class="d-kpi-val" style="font-size:13px">${fmt(totalPrem)}</div><div class="d-kpi-lbl">เบี้ยรวม/ปี</div></div>
+        <div class="d-kpi"><div class="d-kpi-val" style="font-size:12px;color:var(--gold)">${fmt(totalSum)}</div><div class="d-kpi-lbl">ทุนประกันรวม</div></div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;background:#f5f5f5;border-radius:8px;padding:8px 12px;margin-top:6px">
+        <span style="font-size:11px;color:#666">Financial Health Score</span>
+        <span style="font-size:13px;font-weight:700;color:${scoreColor}">${okN}/5 · ${scoreLabel}</span>
+      </div>
+    </div>
+    <div class="d-section">
+      <div class="d-title">รายการกรมธรรม์</div>
+      ${pols.map(r=>`<div class="policy-item">
+        <div class="policy-item-top">
+          <span style="font-weight:600;font-size:12px;font-family:monospace;background:#eef3f3;padding:1px 6px;border-radius:4px">${r.plan}</span>
+          <span class="badge ${badgeCls(r.status)}">${r.status.replace('กรมธรรม์','').trim().substring(0,12)}</span>
+        </div>
+        <div style="font-size:11px;color:var(--text2);margin:2px 0">${r.pol} · ${r.freq}</div>
+        <div style="font-size:11px;color:var(--text2)">เบี้ย <b>${fmt(r.curr)}</b> บาท · ทุน ${fmt(r.sum)} บาท</div>
+        <div style="font-size:10px;color:var(--text3)">ถึงกำหนด: ${r.due||'-'}</div>
+      </div>`).join('')}
+      ${lapsed.length?`<div style="font-size:11px;color:#e53935;margin-top:4px;padding:5px 8px;background:#fff5f5;border-radius:6px">⚠ มีกรมธรรม์ขาดอายุ ${lapsed.length} ฉบับ → โอกาส Re-engagement</div>`:''}
+    </div>
+    <div class="d-section">
+      <div class="d-title">วิเคราะห์แผนการเงิน 5 มิติ</div>
+      ${card('👨‍👩‍👧','Family Income Protection',c1,c1d,c1s)}
+      ${card('🧾','Tax Deduction (ลดหย่อนภาษี)',c2,c2d,c2s)}
+      ${card('🌅','Retirement Planning (เกษียณ)',c3,c3d,c3s)}
+      ${card('🏥','Income Replacement (ชดเชยรายได้)',c4,c4d,c4s)}
+      ${card('💊','Medical Expense Coverage',c5,c5d,c5s)}
+    </div>`;
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('overlay').classList.remove('open');}
+let chartsBuilt=false;
+function renderCharts(){
+  if(chartsBuilt)return;chartsBuilt=true;
+  const active=DATA.filter(r=>r.status.includes('มีผลบังคับ')&&!r.status.includes('ไม่'));
+  const catNames=Object.keys(CATS);
+  const catCounts=catNames.map(c=>active.filter(r=>r.cat===c).length);
+  const catPrems=catNames.map(c=>active.filter(r=>r.cat===c).reduce((s,r)=>s+r.curr,0));
+  const nzI=catCounts.map((c,i)=>c>0?i:-1).filter(i=>i>=0);
+  const pLabels=nzI.map(i=>catNames[i]);
+  const pColors=nzI.map(i=>COLORS[i%COLORS.length]);
+  document.getElementById('leg-cat').innerHTML=pLabels.map((l,i)=>`<span class="legend-item"><span class="legend-dot" style="background:${pColors[i]}"></span>${l}(${nzI.map(i=>catCounts[i])[pLabels.indexOf(l)]})</span>`).join('');
+  new Chart(document.getElementById('chartCat'),{type:'pie',data:{labels:pLabels,datasets:[{data:nzI.map(i=>catCounts[i]),backgroundColor:pColors,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  document.getElementById('leg-prem').innerHTML=pLabels.map((l,i)=>`<span class="legend-item"><span class="legend-dot" style="background:${pColors[i]}"></span>${l}</span>`).join('');
+  new Chart(document.getElementById('chartPrem'),{type:'pie',data:{labels:pLabels,datasets:[{data:nzI.map(i=>catPrems[i]),backgroundColor:pColors,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  const statuses=[...new Set(DATA.map(d=>d.status))];
+  const statCounts=statuses.map(s=>DATA.filter(r=>r.status===s).length);
+  const sColors=statuses.map(s=>s.includes('มีผลบังคับ')&&!s.includes('ไม่')?'#27ae60':s.includes('ขาดอายุ')?'#e74c3c':'#f39c12');
+  document.getElementById('leg-stat').innerHTML=statuses.map((s,i)=>`<span class="legend-item"><span class="legend-dot" style="background:${sColors[i]}"></span>${s.replace('กรมธรรม์','').trim().substring(0,18)}(${statCounts[i]})</span>`).join('');
+  new Chart(document.getElementById('chartStat'),{type:'bar',data:{labels:statuses.map(s=>s.replace('กรมธรรม์','').trim().substring(0,16)),datasets:[{data:statCounts,backgroundColor:sColors,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},maxRotation:25}},y:{ticks:{stepSize:1}}}}});
+  const pt={};active.forEach(r=>{pt[r.plan]=(pt[r.plan]||0)+r.curr;});
+  const top=Object.entries(pt).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  new Chart(document.getElementById('chartTop'),{type:'bar',data:{labels:top.map(p=>p[0]),datasets:[{data:top.map(p=>p[1]),backgroundColor:'#1a3a3a',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>(v/1000).toFixed(0)+'K',font:{size:11}}},y:{ticks:{font:{size:12}}}}}});
+}
+function renderDue(){
+  const now=new Date();
+  const in90=DATA.filter(r=>{const d=parseDate(r.due);if(!d)return false;const diff=(d-now)/864e5;return diff>=0&&diff<=90&&r.status.includes('มีผลบังคับ')&&!r.status.includes('ไม่');}).sort((a,b)=>parseDate(a.due)-parseDate(b.due));
+  const cnt=document.getElementById('due-count');if(cnt)cnt.textContent=in90.length+' รายการ';
+  document.getElementById('due-list').innerHTML=in90.length?in90.map(r=>{
+    const diff=Math.round((parseDate(r.due)-now)/864e5);
+    const color=diff<=7?'#e53935':diff<=30?'#f39c12':'#1a3a3a';
+    const bg=diff<=7?'#fff5f5':diff<=30?'#fffbf0':'#f9fbfb';
+    return`<div style="display:flex;justify-content:space-between;align-items:center;background:${bg};border-radius:8px;padding:10px 12px;margin-bottom:6px;cursor:pointer" onclick="openDrawer('${r.name.replace(/'/g,"\\'")}')">
+      <div><div style="font-size:13px;font-weight:600">${r.name}</div>
+      <div style="font-size:11px;color:var(--text2);margin-top:2px">${r.plan} · ${r.pol}</div>
+      <div style="font-size:11px;color:var(--text3)">${r.freq} · ${fmt(r.curr)} บาท</div></div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-size:13px;font-weight:600;color:${color}">อีก ${diff} วัน</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px">${r.due}</div>
+      </div></div>`;}).join(''):`<div class="empty-state"><div>✅</div>ไม่มีกรมธรรม์ถึงกำหนดใน 90 วัน</div>`;
+}
+function renderBday(){
+  const now=new Date();
+  const thisM=now.getMonth(),nextM=(thisM+1)%12;
+  const seen=new Set();
+  const uniq=DATA.filter(r=>{if(!r.dob||seen.has(r.name))return false;seen.add(r.name);return true;});
+  const MN=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  function dobM(dob){const d=parseDate(dob);return d?d.getMonth():-1;}
+  function dobD(dob){const d=parseDate(dob);return d?d.getDate():0;}
+  function isToday(dob){const d=parseDate(dob);return d&&d.getMonth()===thisM&&d.getDate()===now.getDate();}
+  function isPast(dob){const d=parseDate(dob);return d&&d.getMonth()===thisM&&d.getDate()<now.getDate();}
+  const thisList=uniq.filter(r=>dobM(r.dob)===thisM).sort((a,b)=>dobD(a.dob)-dobD(b.dob));
+  const nextList=uniq.filter(r=>dobM(r.dob)===nextM).sort((a,b)=>dobD(a.dob)-dobD(b.dob));
+  // update tab badge
+  const tab=document.getElementById('tab-bday');
+  if(tab)tab.textContent='🎂 วันเกิด'+(thisList.length?' ('+thisList.length+')':'');
+  function bdayCard(r){
+    const age=calcAge(r.dob);
+    const d=parseDate(r.dob);
+    const day=d?d.getDate():'-',mo=d?d.getMonth():-1;
+    const today=isToday(r.dob),past=isPast(r.dob);
+    const bg=today?'#fff8e1':past?'#fafafa':'#f0faf4';
+    const border=today?'#FFD54F':past?'#dde5e5':'#a5d6a7';
+    const apols=DATA.filter(x=>x.name===r.name&&x.status.includes('มีผลบังคับ')&&!x.status.includes('ไม่'));
+    return `<div style="background:${bg};border:1.5px solid ${border};border-radius:9px;padding:9px 12px;margin-bottom:7px;cursor:pointer" onclick="openDrawer('${r.name.replace(/'/g,"\\'")}')">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px">
+        <span style="font-size:13px;font-weight:600;color:#1a3a3a">${today?'🎉 ':past?'':'🎁 '}${r.name}</span>
+        <span style="font-size:12px;font-weight:600;color:${today?'#e65100':'#2d6a6a'}">${day} ${mo>=0?MN[mo]:''}</span>
+      </div>
+      <div style="font-size:11px;color:#555">อายุ ${age} ปี ${today?'<b style="color:#e65100">— วันนี้! 🎂</b>':past?'(ผ่านมาแล้ว)':'→ ครบ '+(parseInt(age)+1)+' ปี'}</div>
+      <div style="font-size:11px;color:#888;margin-top:2px">${apols.length} กรมธรรม์ · เบี้ยรวม ${fmt(apols.reduce((s,p)=>s+p.curr,0))} บาท</div>
+    </div>`;
+  }
+  document.getElementById('bday-this-count').textContent=MN[thisM]+' · '+thisList.length+' คน';
+  document.getElementById('bday-next-count').textContent=MN[nextM]+' · '+nextList.length+' คน';
+  document.getElementById('bday-this-list').innerHTML=thisList.length?thisList.map(bdayCard).join(''):'<div class="empty-state"><div>🎂</div>ไม่มีวันเกิดเดือนนี้</div>';
+  document.getElementById('bday-next-list').innerHTML=nextList.length?nextList.map(bdayCard).join(''):'<div class="empty-state"><div>📅</div>ไม่มีวันเกิดเดือนหน้า</div>';
+}
+function openImportModal(){document.getElementById('import-overlay').style.display='flex';document.getElementById('import-textarea').value='';document.getElementById('import-preview').textContent='';}
+function closeImportModal(){document.getElementById('import-overlay').style.display='none';}
+function previewImport(){
+  const txt=document.getElementById('import-textarea').value.trim();
+  if(!txt){document.getElementById('import-preview').textContent='';return;}
+  const lines=txt.split('\n').filter(l=>l.trim());
+  const startIdx=isNaN(parseInt(lines[0].split(/[\t,]/)[0]))?1:0;
+  const count=lines.length-startIdx;
+  document.getElementById('import-preview').innerHTML=count>0?`<span style="color:#27ae60">✓ พบข้อมูล <b>${count}</b> รายการ</span> — กด "โหลดข้อมูล" เพื่อแทนที่ข้อมูลทั้งหมด`:`<span style="color:#e53935">ไม่พบข้อมูล</span>`;
+}
+function loadImportData(){
+  const txt=document.getElementById('import-textarea').value.trim();
+  if(!txt){alert('กรุณา Paste ข้อมูลก่อน');return;}
+  const lines=txt.split('\n').filter(l=>l.trim());
+  const startIdx=isNaN(parseInt(lines[0].split(/[\t,]/)[0]))?1:0;
+  const newData=[];let errors=0;
+  for(let i=startIdx;i<lines.length;i++){
+    const cols=lines[i].includes('\t')?lines[i].split('\t'):lines[i].split(',');
+    if(cols.length<8){errors++;continue;}
+    const row={id:parseInt(cols[0])||i,pol:cols[1]||'',plan:cols[2]||'',name:cols[3]||'',sum:parseFloat((cols[4]||'0').replace(/,/g,''))||0,prev:parseFloat((cols[5]||'0').replace(/,/g,''))||0,curr:parseFloat((cols[6]||'0').replace(/,/g,''))||0,status:cols[7]||'',freq:cols[8]||'',appr:cols[9]||'',due:cols[10]||'',dob:cols[11]||''};
+    row.cat=getCat(row.plan);newData.push(row);
+  }
+  if(!newData.length){alert('ไม่สามารถอ่านข้อมูลได้');return;}
+  DATA.length=0;newData.forEach(r=>DATA.push(r));
+  filtered=[...DATA];chartsBuilt=false;
+  ['chartCat','chartPrem','chartStat','chartTop'].forEach(id=>{const ch=Chart.getChart(id);if(ch)ch.destroy();});
+  ['srch','fCat','fPlan','fStat','fFreq'].forEach(id=>document.getElementById(id).value='');
+  applyFilter();closeImportModal();
+  showToast('โหลดสำเร็จ! อัปเดต '+newData.length+' รายการ'+(errors?' (ข้าม '+errors+' รายการ)':''));
+}
+function showToast(msg){
+  let t=document.getElementById('toast');
+  if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a3a3a;color:#fff;padding:10px 22px;border-radius:24px;font-size:13px;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.3);font-family:Sarabun,sans-serif;opacity:0;transition:opacity .4s';document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';setTimeout(()=>t.style.opacity='0',3000);
+}
+function exportCSV(){
+  const rows=[['ลำดับ','หมายเลขกรมธรรม์','ชื่อ','แบบประกัน','ประเภท','ทุนประกัน','เบี้ยงวดที่แล้ว','เบี้ยงวดนี้','สถานะ','งวดชำระ','วันอนุมัติ','วันถึงกำหนด','วันเกิด']];
+  filtered.forEach(r=>rows.push([r.id,r.pol,r.name,r.plan,r.cat,r.sum,r.prev,r.curr,r.status,r.freq,r.appr,r.due,r.dob]));
+  const csv=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);a.download='WDC_Insurance_Portfolio.csv';a.click();
+}
+buildFilters();applyFilter();setTimeout(renderBday,300);
+</script>
+</body>
+</html>
